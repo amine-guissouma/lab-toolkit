@@ -45,7 +45,7 @@ select = [
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
-line-ending = "lf"
+line-ending = "auto"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
