@@ -30,22 +30,24 @@ def validate_internal_exceptions(internal_exceptions):
 
 def handle_errors(internal_exceptions=None):
     """
-    Gère le code de sortie de la commande CLI.
+    Gère les erreurs et conserve le résultat de la commande CLI.
 
     Retourne :
-        0 : commande exécutée sans exception.
-        1 : une exception gérée est survenue.
+        Le résultat de la commande si elle réussit.
+        1 si une exception gérée survient.
     """
+
     validate_internal_exceptions(internal_exceptions)
 
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
             try:
-                func(*args, **kwargs)
+                result = func(*args, **kwargs)
+                return 0 if result is None else result
+
             except internal_exceptions:
                 return 1
-            return 0
 
         return wrapper
 

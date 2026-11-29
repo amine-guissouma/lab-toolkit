@@ -1,5 +1,6 @@
 import argparse
 
+from cli.core.console import configure_console_encoding
 from cli.core.metadata import get_project_metadata
 
 
@@ -15,7 +16,13 @@ def run_cli(
         distribution_name: Nom de la distribution installée.
         register_commands: Fonction qui enregistre les commandes CLI.
         argv: Arguments à analyser. Si None, utilise sys.argv.
+
+    Returns:
+        Le résultat retourné par la commande exécutée.
+        Un code de sortie 0 ou 1 en cas de succès ou d'erreur gérée.
     """
+
+    configure_console_encoding()
 
     project = get_project_metadata(distribution_name)
 
