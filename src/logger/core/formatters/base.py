@@ -2,8 +2,8 @@ from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 
-from ..config import LogConfig, PipelineStep
-from ..styling.styles import LogStyle
+from logger.core.config import LogConfig, PipelineStep
+from logger.core.styling.styles import LogStyle
 
 
 class BaseFormatter:

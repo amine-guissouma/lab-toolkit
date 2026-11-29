@@ -2,12 +2,12 @@ import sys
 from functools import wraps
 from pathlib import Path
 
-from logger.config import LogConfig, PipelineStep
-from logger.exceptions import LogConfigurationError
-from logger.tracking.tracker import FunctionTracker
-from logger.validation.validation import validate_configuration
+from logger.core.config import LogConfig, PipelineStep
+from logger.core.exceptions import LogConfigurationError
 
 from .logger import log
+from .tracking.tracker import FunctionTracker
+from .validation.validation import validate_configuration
 
 
 def _get_steps(tracker) -> tuple[PipelineStep, ...]:

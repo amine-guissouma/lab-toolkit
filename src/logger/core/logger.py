@@ -2,9 +2,9 @@ import os
 import sys
 from typing import TextIO
 
-from logger.config import LogConfig
-from logger.formatters import LogFormatter
-from logger.styling.styles import LogStyle
+from logger.core.config import LogConfig
+from logger.core.formatters import LogFormatter
+from logger.core.styling.styles import LogStyle
 
 
 class Logger:

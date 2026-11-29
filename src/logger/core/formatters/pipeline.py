@@ -1,4 +1,5 @@
-from ..config import LogConfig
+from logger.core.config import LogConfig
+
 from .base import BaseFormatter
 
 

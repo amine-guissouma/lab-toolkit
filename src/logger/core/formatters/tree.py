@@ -1,4 +1,5 @@
-from ..config import LogConfig, PipelineStep
+from logger.core.config import LogConfig, PipelineStep
+
 from .base import BaseFormatter
 
 

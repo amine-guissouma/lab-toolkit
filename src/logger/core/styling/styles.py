@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from logger.exceptions import LogConfigurationError
+from logger.core.exceptions import LogConfigurationError
 
 
 @dataclass(frozen=True)

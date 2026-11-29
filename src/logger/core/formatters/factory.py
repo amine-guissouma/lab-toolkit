@@ -1,6 +1,7 @@
-from ..config import LogConfig
-from ..exceptions import LogConfigurationError
-from ..styling.styles import LogStyle
+from logger.core.config import LogConfig
+from logger.core.exceptions import LogConfigurationError
+from logger.core.styling.styles import LogStyle
+
 from .base import BaseFormatter
 from .pipeline import PipelineFormatter
 from .simple import SimpleFormatter
