@@ -1,16 +1,23 @@
 import sys
+from types import FrameType
+from typing import Any
 
-DEFAULT_EXCLUDED_FUNCTIONS = {
-    "__init__",
-    "__new__",
-    "__repr__",
-    "__str__",
-    "<genexpr>",
-    "<listcomp>",
-    "<dictcomp>",
-    "<setcomp>",
-    "<lambda>",
-}
+from logger.core.tracking.exception_manager import ExceptionManager
+from logger.core.tracking.filters import (
+    is_excluded_function,
+    is_excluded_module,
+    is_included_module,
+    is_logger_module,
+    is_root_call,
+    is_root_frame,
+)
+from logger.core.tracking.frame_manager import FrameManager
+from logger.core.tracking.keys import TraceEvent
+from logger.core.tracking.models import (
+    DEFAULT_EXCLUDED_FUNCTIONS,
+    PipelineStepDict,
+)
+from logger.core.tracking.step_manager import StepManager
 
 
 class FunctionTracker:
@@ -18,155 +25,152 @@ class FunctionTracker:
 
     def __init__(
         self,
-        root_frame=None,
-        included_modules=(),
-        excluded_modules=(),
-        excluded_functions=None,
-    ):
-        self.root_frame = root_frame
-        self.included_modules = tuple(included_modules or ())
-        self.excluded_modules = tuple(excluded_modules or ())
+        root_frame: FrameType | None = None,
+        included_modules: tuple[str, ...] = (),
+        excluded_modules: tuple[str, ...] = (),
+        excluded_functions: set[str] | None = None,
+    ) -> None:
+        self.root_frame: FrameType | None = root_frame
 
-        self.excluded_functions = (
+        self.included_modules: tuple[str, ...] = tuple(included_modules or ())
+
+        self.excluded_modules: tuple[str, ...] = tuple(excluded_modules or ())
+
+        self.excluded_functions: set[str] = (
             set(excluded_functions)
             if excluded_functions is not None
             else DEFAULT_EXCLUDED_FUNCTIONS.copy()
         )
 
-        self.steps = []
-        self.tracked_frames = {}
+        self.frame_manager = FrameManager(root_frame)
+        self.step_manager = StepManager()
+        self.exception_manager = ExceptionManager()
 
-        self.original_exception = None
-        self.original_exception_frame = None
-        self.previous_trace = None
+        self.previous_trace: Any = None
 
-    def should_track(self, frame):
+    @property
+    def steps(self) -> list[PipelineStepDict]:
+        """Expose les étapes enregistrées."""
+
+        return self.step_manager.steps
+
+    def should_track(self, frame: FrameType) -> bool:
         """Détermine si une fonction doit être suivie."""
 
-        # La fonction directement appelée par le décorateur
-        # constitue la racine du suivi.
-        if frame.f_back is self.root_frame:
+        module: str = frame.f_globals.get("__name__", "")
+        function_name: str = frame.f_code.co_name
+
+        # Exclure les fonctions internes du logger.
+        if is_logger_module(module):
+            return False
+
+        # Toujours exclure la frame racine.
+        if is_root_frame(frame, self.root_frame):
+            return False
+
+        # Toujours suivre la fonction appelée par le décorateur.
+        if is_root_call(frame, self.root_frame):
             return True
 
-        module = frame.f_globals.get("__name__", "")
-        function_name = frame.f_code.co_name
-
-        if frame is self.root_frame:
+        # Vérifier les modules autorisés.
+        if not is_included_module(module, self.included_modules):
             return False
 
-        if self.included_modules and not any(
-            module.startswith(prefix) for prefix in self.included_modules
-        ):
+        # Vérifier les modules exclus.
+        if is_excluded_module(module, self.excluded_modules):
             return False
 
-        if any(module.startswith(prefix) for prefix in self.excluded_modules):
-            return False
+        # Vérifier les fonctions exclues.
+        return not is_excluded_function(
+            function_name,
+            self.excluded_functions,
+        )
 
-        return function_name not in self.excluded_functions
+        return True
 
-    def _get_parent_id(self, frame):
-        """Recherche le parent suivi le plus proche."""
-
-        parent = frame.f_back
-
-        while parent is not None:
-            state = self.tracked_frames.get(id(parent))
-
-            if state is not None:
-                return state["step_index"]
-
-            if parent is self.root_frame:
-                break
-
-            parent = parent.f_back
-
-        return None
-
-    def trace_call(self, frame):
+    def trace_call(self, frame: FrameType) -> None:
         """Enregistre l'appel d'une fonction."""
 
         if not self.should_track(frame):
             return
 
-        frame_id = id(frame)
-        step_index = len(self.steps)
-        parent_id = self._get_parent_id(frame)
+        function_name: str = frame.f_code.co_name
 
-        state = {
-            "name": frame.f_code.co_name,
-            "step_index": step_index,
-            "parent_id": parent_id,
-        }
+        parent_id: int | None = self.frame_manager.get_parent_id(frame)
 
-        self.tracked_frames[frame_id] = state
-
-        self.steps.append(
-            {
-                "name": frame.f_code.co_name,
-                "success": None,
-                "error": None,
-                "parent_id": parent_id,
-            }
+        step_index: int = self.step_manager.add(
+            function_name,
+            parent_id,
         )
 
-    def trace_exception(self, frame, exception):
-        """Enregistre la première origine d'une exception."""
+        self.frame_manager.add(
+            frame,
+            function_name,
+            step_index,
+            parent_id,
+        )
 
-        if self.original_exception is not None:
-            return
+    def trace_exception(
+        self,
+        frame: FrameType,
+        exception: BaseException,
+    ) -> None:
+        """Transmet une exception au gestionnaire."""
 
-        self.original_exception = exception
-        self.original_exception_frame = frame
+        self.exception_manager.record(frame, exception)
 
-    def trace_return(self, frame):
-        """Finalise une étape suivie."""
+    def trace_return(self, frame: FrameType) -> None:
+        """Finalise une fonction suivie."""
 
-        frame_id = id(frame)
-        state = self.tracked_frames.get(frame_id)
+        state = self.frame_manager.get(frame)
 
         if state is None:
             return
 
-        failed = (
-            self.original_exception is not None
-            and frame is self.original_exception_frame
+        failed: bool = self.exception_manager.is_origin(frame)
+
+        self.step_manager.complete(
+            state=state,
+            failed=failed,
+            error=self.exception_manager.get_error(),
         )
 
-        self.steps[state["step_index"]] = {
-            "name": state["name"],
-            "success": not failed,
-            "error": (str(self.original_exception) if failed else None),
-            "parent_id": state["parent_id"],
-        }
+        self.frame_manager.remove(frame)
 
-        self.tracked_frames.pop(frame_id, None)
-
-    def trace(self, frame, event, arg):
+    def trace(
+        self,
+        frame: FrameType,
+        event: str,
+        arg: Any,
+    ) -> Any:
         """Point d'entrée du traceur Python."""
 
-        if event == "call":
+        if event == TraceEvent.CALL:
             self.trace_call(frame)
 
-        elif event == "exception":
-            if id(frame) in self.tracked_frames:
-                self.trace_exception(frame, arg[1])
+        elif event == TraceEvent.EXCEPTION:
+            if self.frame_manager.is_tracked(frame):
+                exception: BaseException = arg[1]
 
-        elif event == "return":
+                self.trace_exception(
+                    frame,
+                    exception,
+                )
+
+        elif event == TraceEvent.RETURN:
             self.trace_return(frame)
 
         return self.trace
 
-    def get_steps(self, completed_only=False):
+    def get_steps(
+        self,
+        completed_only: bool = False,
+    ) -> tuple[PipelineStepDict, ...]:
         """Retourne les étapes enregistrées."""
 
-        steps = self.steps
+        return self.step_manager.get_steps(completed_only)
 
-        if completed_only:
-            steps = [step for step in steps if step["success"] is not None]
-
-        return tuple(steps)
-
-    def start(self):
+    def start(self) -> None:
         """Active le suivi."""
 
         if self.previous_trace is not None:
@@ -175,7 +179,7 @@ class FunctionTracker:
         self.previous_trace = sys.gettrace()
         sys.settrace(self.trace)
 
-    def stop(self):
+    def stop(self) -> None:
         """Arrête le suivi et restaure le traceur précédent."""
 
         if self.previous_trace is None:
