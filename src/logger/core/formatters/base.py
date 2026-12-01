@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 
-from logger.core.config import LogConfig, PipelineStep
+from logger.core.config import LogConfig
 from logger.core.styling.styles import LogStyle
 
 
@@ -28,11 +28,7 @@ class BaseFormatter:
 
         return [
             self.colorize(header, self.style.header_color, use_color),
-            self.colorize(
-                "    -──────────-",
-                self.style.header_color,
-                use_color,
-            ),
+            self.colorize("    -──────────-", self.style.header_color, use_color),
         ]
 
     def format_status(
@@ -50,11 +46,7 @@ class BaseFormatter:
             use_color,
         )
 
-        action = self.colorize(
-            config.action,
-            level_style.color,
-            use_color,
-        )
+        action = self.colorize(config.action, level_style.color, use_color)
 
         return f"{status} {level_style.icon}  {action} ── {config.target}"
 
@@ -65,10 +57,15 @@ class BaseFormatter:
     ) -> list[str]:
         lines = []
         items = list(details.items())
+        lines.append("")
+
+        lines.append(f"{self.colorize('┌────────┐', self.style.purple, use_color)}")
+        lines.append(f"{self.colorize('│ result │', self.style.purple, use_color)}")
+        lines.append(f"{self.colorize('└──┬─────┘', self.style.purple, use_color)}")
 
         for index, (key, value) in enumerate(items):
             connector = "└──" if index == len(items) - 1 else "├──"
-            label = f"      {connector} {key} :"
+            label = f"   {connector} {key} :"
 
             lines.append(
                 f"{self.colorize(label, self.style.purple, use_color)} {value}"
@@ -86,40 +83,34 @@ class BaseFormatter:
             ),
         ]
 
-    def format_step_status(
+    def format_process(
         self,
-        step: PipelineStep,
+        config: LogConfig,
+        lines: list[str],
+        use_color: bool,
+    ) -> None:
+        """À redéfinir dans chaque formatter."""
+
+        raise NotImplementedError
+
+    def format(
+        self,
+        level: str,
+        config: LogConfig,
         use_color: bool,
     ) -> str:
-        if step.success:
-            message = f"    ✅ SUCCESS → {step.name}"
-            return self.colorize(
-                message,
-                self.style.success.color,
-                use_color,
-            )
+        """Structure commune de tous les affichages."""
 
-        message = f"    ❌ ERROR x {step.name}"
-        return self.colorize(
-            message,
-            self.style.error.color,
-            use_color,
-        )
+        lines = self.format_header(config, use_color)
 
-    def format_step_error(
-        self,
-        step: PipelineStep,
-        use_color: bool,
-        prefix: str = "          └─-→ ",
-    ) -> list[str]:
-        if not step.error:
-            return []
+        lines.append(self.format_status(level, config, use_color))
 
-        return [
-            self.colorize(
-                f"{prefix}{line}",
-                self.style.error.color,
-                use_color,
-            )
-            for line in step.error.splitlines()
-        ]
+        self.format_process(config, lines, use_color)
+
+        # affiche le resultat
+        if config.details:
+            lines.extend(self.format_details(config.details, use_color))
+
+        lines.extend(self.format_footer(use_color))
+
+        return "\n".join(lines)

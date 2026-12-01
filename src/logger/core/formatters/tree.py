@@ -6,16 +6,12 @@ from .base import BaseFormatter
 class TreeFormatter(BaseFormatter):
     """Affichage hiérarchique des appels de fonctions."""
 
-    def format(
+    def format_process(
         self,
-        level: str,
         config: LogConfig,
+        lines: list[str],
         use_color: bool,
-    ) -> str:
-        lines = self.format_header(config, use_color)
-
-        lines.append(self.format_status(level, config, use_color))
-
+    ) -> None:
         if config.steps:
             steps_by_parent: dict[
                 int | None,
@@ -38,23 +34,6 @@ class TreeFormatter(BaseFormatter):
                     is_last=True,
                 )
 
-        if config.error_message and not any(step.error for step in config.steps):
-            lines.append(
-                self.colorize(
-                    f"    └─-→ {config.error_message}",
-                    self.style.error.color,
-                    use_color,
-                )
-            )
-
-        if config.details:
-            lines.append("")
-            lines.extend(self.format_details(config.details, use_color))
-
-        lines.extend(self.format_footer(use_color))
-
-        return "\n".join(lines)
-
     def _format_node(
         self,
         node_index: int,
@@ -68,33 +47,29 @@ class TreeFormatter(BaseFormatter):
         prefix: str,
         is_last: bool,
     ) -> None:
+
         if prefix:
-            connector = "└→ " if is_last else "├→ "
+            connector = "└─-→ " if is_last else "├─-→ "
             continuation = "    " if is_last else "│   "
         else:
             connector = ""
             continuation = "    "
 
         if step.success:
-            message = f"{connector}✅ {step.name}"
+            message = f"✅ {step.name}"
             color = self.style.success.color
         else:
-            message = f"{connector}❌ {step.name}"
+            message = f"❌ {step.name}"
             color = self.style.error.color
 
-        lines.append(
-            self.colorize(
-                f"{prefix}{message}",
-                color,
-                use_color,
-            )
-        )
+        lines.append(self.colorize(f"{prefix}│", color, use_color))
 
+        lines.append(self.colorize(f"{prefix}{connector}{message}", color, use_color))
         if step.error:
             for error_line in step.error.splitlines():
                 lines.append(
                     self.colorize(
-                        f"{prefix}{continuation}└→ {error_line}",
+                        f"{prefix}{continuation}└─-x {error_line}",
                         self.style.error.color,
                         use_color,
                     )
