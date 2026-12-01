@@ -3,6 +3,7 @@ from lab_toolkit.deployment.configuration import build_deployment_config
 from lab_toolkit.deployment.constants import BRANCH, DEPLOYMENT
 from lab_toolkit.deployment.git import get_current_branch
 from lab_toolkit.deployment.pipeline import apply_config
+from logger.core.models.pipeline_result import PipelineResult
 
 CURRENT_CONFIG_REMOTE_DIR = "/var/www/labs/test-project"
 
@@ -55,12 +56,13 @@ def test_apply_config_pipeline_saves_configuration(monkeypatch):
             **PROPOSED_CONFIG,
         }
     ]
-
-    assert result == {
-        "branch": BRANCH.SOCLE,
-        DEPLOYMENT.REMOTE_DIR: f"{EXPECTED_REMOTE_DIR}/{BRANCH.SOCLE}",
-        DEPLOYMENT.BASE: "/",
-    }
+    assert result == PipelineResult(
+        display={
+            "branch": BRANCH.SOCLE,
+            DEPLOYMENT.REMOTE_DIR: f"{EXPECTED_REMOTE_DIR}/{BRANCH.SOCLE}",
+            DEPLOYMENT.BASE: "/",
+        }
+    )
 
 
 def test_apply_config_pipeline_preserves_additional_fields(monkeypatch):
@@ -124,4 +126,4 @@ def test_apply_config_pipeline_returns_updated_configuration(monkeypatch):
     # execute
     result = apply_config.apply_config_pipeline()
     # tests
-    assert isinstance(result, dict)
+    assert isinstance(result, PipelineResult)

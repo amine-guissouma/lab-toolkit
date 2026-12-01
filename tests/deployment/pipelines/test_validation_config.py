@@ -12,6 +12,7 @@ from lab_toolkit.deployment.validation import (
     validate_required_fields,
 )
 from lab_toolkit.exceptions import BranchError, ConfigurationError
+from logger.core.models.pipeline_result import PipelineResult
 
 
 def test_validate_pipeline_success(monkeypatch):
@@ -54,6 +55,7 @@ def test_validate_pipeline_success(monkeypatch):
     # test
     assert_mock(mocks)
     assert result is not None
+    assert isinstance(result, PipelineResult)
 
 
 def test_validate_pipeline_stops_if_config_is_invalid(monkeypatch):

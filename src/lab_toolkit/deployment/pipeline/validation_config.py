@@ -7,9 +7,10 @@ from lab_toolkit.deployment.validation import (
     validate_paths,
     validate_required_fields,
 )
+from logger.core.models.pipeline_result import PipelineResult
 
 
-def validate_pipeline():
+def validate_pipeline() -> PipelineResult:
     """Orchestre le pipeline complet de validation du déploiement."""
 
     config = load_config()
@@ -27,8 +28,14 @@ def validate_pipeline():
 
     validate_paths(config, expected_remote, expected_base)
 
-    return {
-        "Branche": branch,
-        "remoteDir": config.get("remoteDir"),
-        "base": config.get("base"),
-    }
+    return PipelineResult(
+        display={
+            "Branche": branch,
+            "remoteDir": config.get("remoteDir"),
+            "base": config.get("base"),
+        },
+        output={
+            "remoteDir": config.get("remoteDir"),
+            "base": config.get("base"),
+        },
+    )

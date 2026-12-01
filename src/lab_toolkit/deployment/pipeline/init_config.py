@@ -9,9 +9,10 @@ from lab_toolkit.deployment.git import (
     local_branch_exists,
 )
 from lab_toolkit.deployment.validation import validate_socle_current_branche
+from logger.core.models.pipeline_result import PipelineResult
 
 
-def init_config_pipeline():
+def init_config_pipeline() -> PipelineResult:
     """Initialise les fichiers de configuration sur la branche socle."""
 
     current_branch = get_current_branch()
@@ -37,12 +38,16 @@ def init_config_pipeline():
     )
 
     if not deployment_created and not expected_created:
-        return {
-            "Résultat": "Les fichiers de configuration existent déjà. Aucune modification effectuée.",
-        }
+        return PipelineResult(
+            display={
+                "Résultat": "Les fichiers de configuration existent déjà. Aucune modification effectuée.",
+            }
+        )
 
-    return {
-        "Branche": current_branch,
-        "deployment.json créé": deployment_created,
-        "deployment_expected.json créé": expected_created,
-    }
+    return PipelineResult(
+        display={
+            "Branche": current_branch,
+            "deployment.json créé": deployment_created,
+            "deployment_expected.json créé": expected_created,
+        },
+    )

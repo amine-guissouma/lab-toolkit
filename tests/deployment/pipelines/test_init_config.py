@@ -10,6 +10,7 @@ from lab_toolkit.deployment.constants import (
 )
 from lab_toolkit.deployment.pipeline import init_config
 from lab_toolkit.exceptions import BranchError
+from logger.core.models.pipeline_result import PipelineResult
 
 
 def test_init_config_pipeline_creates_both_files(
@@ -57,11 +58,13 @@ def test_init_config_pipeline_creates_both_files(
         ),
     }
 
-    assert result == {
-        "Branche": BRANCH.SOCLE,
-        "deployment.json créé": True,
-        "deployment_expected.json créé": True,
-    }
+    assert result == PipelineResult(
+        display={
+            "Branche": BRANCH.SOCLE,
+            "deployment.json créé": True,
+            "deployment_expected.json créé": True,
+        }
+    )
 
     local_branch_mock.assert_called_once_with(BRANCH.SOCLE)
 
@@ -107,11 +110,13 @@ def test_init_config_pipeline_creates_only_missing_expected_file(
     assert saved_config == original_config
     assert (tmp_path / DEPLOYMENT_EXPECTED.FILENAME).is_file()
 
-    assert result == {
-        "Branche": BRANCH.SOCLE,
-        "deployment.json créé": False,
-        "deployment_expected.json créé": True,
-    }
+    assert result == PipelineResult(
+        display={
+            "Branche": BRANCH.SOCLE,
+            "deployment.json créé": False,
+            "deployment_expected.json créé": True,
+        }
+    )
 
 
 def test_init_config_pipeline_creates_only_missing_deployment_file(
@@ -155,11 +160,13 @@ def test_init_config_pipeline_creates_only_missing_deployment_file(
     assert deployment_path.is_file()
     assert saved_expected_config == original_expected_config
 
-    assert result == {
-        "Branche": BRANCH.SOCLE,
-        "deployment.json créé": True,
-        "deployment_expected.json créé": False,
-    }
+    assert result == PipelineResult(
+        display={
+            "Branche": BRANCH.SOCLE,
+            "deployment.json créé": True,
+            "deployment_expected.json créé": False,
+        }
+    )
 
 
 def test_init_config_pipeline_does_not_modify_existing_files(
@@ -211,12 +218,14 @@ def test_init_config_pipeline_does_not_modify_existing_files(
 
     assert json.loads(expected_path.read_text(encoding="utf-8")) == expected_config
 
-    assert result == {
-        "Résultat": (
-            "Les fichiers de configuration existent déjà. "
-            "Aucune modification effectuée."
-        ),
-    }
+    assert result == PipelineResult(
+        display={
+            "Résultat": (
+                "Les fichiers de configuration existent déjà. "
+                "Aucune modification effectuée."
+            ),
+        }
+    )
 
 
 def test_init_config_pipeline_requires_socle_branch(

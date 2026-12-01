@@ -8,6 +8,7 @@ from lab_toolkit.deployment.config import load_config
 from lab_toolkit.deployment.configuration import build_deployment_config
 from lab_toolkit.deployment.constants import BRANCH, DEPLOYMENT
 from lab_toolkit.deployment.pipeline import show_config
+from logger.core.models.pipeline_result import PipelineResult
 
 CURRENT_CONFIG_REMOTE_DIR = "/var/www/labs/test-project"
 
@@ -74,5 +75,5 @@ def test_show_config_pipeline_returns_current_and_proposed_configuration(
 
     # test
     assert_mock(mocks)
-    assert isinstance(result, dict)
+    assert isinstance(result, PipelineResult)
     assert result

@@ -2,15 +2,17 @@ import sys
 from functools import wraps
 from pathlib import Path
 
-from logger.core.config import LogConfig, PipelineStep
-from logger.core.exceptions import LogConfigurationError
-
+from .config import LogConfig, PipelineStep
+from .exceptions import LogConfigurationError
 from .logger import log
+from .models.pipeline_result import PipelineResult
 from .tracking.tracker import FunctionTracker
 from .validation.validation import validate_configuration
 
 
 def _get_steps(tracker) -> tuple[PipelineStep, ...]:
+    """Retourne les étapes terminées du pipeline."""
+
     return tuple(
         PipelineStep(**step) for step in tracker.get_steps(completed_only=True)
     )
@@ -19,7 +21,7 @@ def _get_steps(tracker) -> tuple[PipelineStep, ...]:
 def _display_success(action, target, result, tracker, display_mode):
     """Affiche le rapport de succès."""
 
-    details = dict(result) if isinstance(result, dict) else {}
+    details = result.display
 
     log.success(
         LogConfig(
@@ -83,8 +85,16 @@ def log_pipeline(
 
             try:
                 tracker.start()
+
                 result = func(*args, **kwargs)
+
                 tracker.stop()
+                if not isinstance(result, PipelineResult):
+                    raise LogConfigurationError(
+                        f"Le pipeline '{func.__name__}' doit retourner "
+                        "une instance de PipelineResult."
+                    )
+
                 _display_success(
                     action,
                     target,
@@ -93,10 +103,11 @@ def log_pipeline(
                     display_mode,
                 )
 
-                return result
+                return result.output
 
             except internal_exceptions as exc:
                 tracker.stop()
+
                 _display_error(
                     action,
                     target,

@@ -1,10 +1,14 @@
+from enum import Enum
+
 from logger.core.exceptions import LogConfigurationError
 
-VALID_DISPLAY_MODES = {
-    "simple",
-    "pipeline",
-    "tree",
-}
+
+class DisplayMode(Enum):
+    """Définit les modes d'affichage disponibles."""
+
+    SIMPLE = "simple"
+    PIPELINE = "pipeline"
+    TREE = "tree"
 
 
 def validate_action(action):
@@ -73,14 +77,24 @@ def validate_internal_exceptions(internal_exceptions):
         )
 
 
-def validate_display_mode(display_mode):
-    """Vérifie le mode d'affichage."""
+def validate_display_mode(display_mode) -> DisplayMode:
+    """Vérifie et normalise le mode d'affichage."""
 
-    if display_mode not in VALID_DISPLAY_MODES:
-        raise LogConfigurationError(
-            f"Mode d'affichage invalide : {display_mode}. "
-            f"Modes acceptés : {', '.join(sorted(VALID_DISPLAY_MODES))}."
-        )
+    if isinstance(display_mode, DisplayMode):
+        return display_mode
+
+    if isinstance(display_mode, str):
+        try:
+            return DisplayMode(display_mode)
+        except ValueError:
+            pass
+
+    accepted_modes = ", ".join(mode.value for mode in DisplayMode)
+
+    raise LogConfigurationError(
+        f"Mode d'affichage invalide : {display_mode}. "
+        f"Modes acceptés : {accepted_modes}."
+    )
 
 
 def validate_configuration(
@@ -98,4 +112,4 @@ def validate_configuration(
     validate_excluded_modules(excluded_modules)
     validate_included_modules(included_modules)
     validate_internal_exceptions(internal_exceptions)
-    validate_display_mode(display_mode)
+    return validate_display_mode(display_mode)
