@@ -20,15 +20,25 @@ class BaseFormatter:
 
     def format_header(self, config: LogConfig, use_color: bool) -> list[str]:
         timestamp = config.timestamp or datetime.now()
-        timestamp_text = timestamp.strftime("%Y-%m-%d_%H-%M-%S")
+        timestamp_d = timestamp.strftime("%Y %m %d")
+        timestamp_h = timestamp.strftime("%H:%M.%Ss")
 
         laboratory = config.project or Path.cwd().name
+        size = len(laboratory)
+        size_time_d = len(timestamp_d)
+        size_time_h = len(timestamp_h)
 
-        header = f"─-→ {laboratory} -─────────────-→ {timestamp_text}-"
+        # fmt: off
+        header_u = f"      ╭-{size * '─'}-╮                 ╭-{size_time_d *'─'}-┬-{size_time_h *'─'}-╮"
+        header_m = f"◆←-──-◆ {laboratory} ◆-───────────────-◆ {timestamp_d     } ◆ {timestamp_h     } ◆─-→"
+        header_d = f"      ╰-{size * '─'}-╯                 ╰-{size_time_d *'─'}-^-{size_time_h *'─'}-╯"
+        # fmt: on
 
         return [
-            self.colorize(header, self.style.header_color, use_color),
-            self.colorize("    -──────────-", self.style.header_color, use_color),
+            self.colorize(header_u, self.style.header_color, use_color),
+            self.colorize(header_m, self.style.header_color, use_color),
+            self.colorize(header_d, self.style.header_color, use_color),
+            "",
         ]
 
     def format_status(
@@ -36,19 +46,30 @@ class BaseFormatter:
         level: str,
         config: LogConfig,
         use_color: bool,
-    ) -> str:
+    ) -> list[str]:
+
         level = level.upper()
         level_style = self.style.get_level_style(level)
 
-        status = self.colorize(
-            f"[{level}]",
-            level_style.color + self.style.bold,
-            use_color,
-        )
+        # mise en forme
+        # fmt: off
+        s_text = f"┌{  (len(level) + 2) * "─"   }┐"
+        m_text = f"│ {   level                 } │"
+        b_text = f"└──┬{(len(level) + -1) * "─" }┘"
+
+        # mise en couleur
+        start = self.colorize( s_text, level_style.color, use_color,)
+        status = self.colorize( m_text, level_style.color, use_color,)
+        end = self.colorize( b_text, level_style.color, use_color,)
+        # fmt: on
 
         action = self.colorize(config.action, level_style.color, use_color)
 
-        return f"{status} {level_style.icon}  {action} ── {config.target}"
+        return [
+            f"{start}",
+            f"{status} {level_style.icon}  {action} ── {config.target}",
+            f"{end}",
+        ]
 
     def format_details(
         self,
@@ -57,15 +78,21 @@ class BaseFormatter:
     ) -> list[str]:
         lines = []
         items = list(details.items())
-        lines.append("")
 
-        lines.append(f"{self.colorize('┌────────┐', self.style.purple, use_color)}")
-        lines.append(f"{self.colorize('│ result │', self.style.purple, use_color)}")
-        lines.append(f"{self.colorize('└──┬─────┘', self.style.purple, use_color)}")
+        lines.append(f"{self.colorize('   ▼', self.style.purple, use_color)}")
+        lines.append(
+            f"{self.colorize('┌─-┴-──────-┐', self.style.success.color, use_color)}"
+        )
+        lines.append(
+            f"{self.colorize('│ ✔ result ╭╯', self.style.success.color, use_color)}"
+        )
+        lines.append(
+            f"{self.colorize('╰-─┬──────-╯', self.style.success.color, use_color)}"
+        )
 
         for index, (key, value) in enumerate(items):
-            connector = "└──" if index == len(items) - 1 else "├──"
-            label = f"   {connector} {key} :"
+            connector = "└" if index == len(items) - 1 else "├"
+            label = f"   {connector}-→ ◉ {key} :"
 
             lines.append(
                 f"{self.colorize(label, self.style.purple, use_color)} {value}"
@@ -74,13 +101,11 @@ class BaseFormatter:
         return lines
 
     def format_footer(self, use_color: bool) -> list[str]:
+        line = f"◆←-{25 * '─'}-End process-{25 * '─'}-→◆"
+        print(len(line))
         return [
             "",
-            self.colorize(
-                "←-───────────────────────────────────────────────-→",
-                self.style.footer_color,
-                use_color,
-            ),
+            self.colorize(line, self.style.footer_color, use_color),
         ]
 
     def format_process(
@@ -103,7 +128,7 @@ class BaseFormatter:
 
         lines = self.format_header(config, use_color)
 
-        lines.append(self.format_status(level, config, use_color))
+        lines.extend(self.format_status(level, config, use_color))
 
         self.format_process(config, lines, use_color)
 

@@ -11,6 +11,7 @@ class PipelineStep:
     status: StepStatus
     error: str | None = None
     parent_id: int | None = None
+    is_origin: bool = False
 
 
 @dataclass(frozen=True)

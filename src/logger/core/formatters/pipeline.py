@@ -12,16 +12,24 @@ class PipelineFormatter(BaseFormatter):
         lines: list[str],
         use_color: bool,
     ) -> None:
-        for index, step in enumerate(config.steps):
-            prefix = "      " if index == 0 else "      |"
+        prefix = "   │"
 
+        for step in config.steps:
             lines.append(self.colorize(prefix, self.style.purple, use_color))
 
             lines.append(self._format_step_status(step, use_color))
 
-            lines.extend(self._format_step_error(step, use_color))
+            lines.extend(
+                self._format_step_error(
+                    step,
+                    use_color,
+                )
+            )
 
-        if config.error_message and not any(step.error for step in config.steps):
+        # Message de secours si aucune étape d'origine ne le contient.
+        if config.error_message and not any(
+            step.is_origin and step.error for step in config.steps
+        ):
             lines.append(
                 self.colorize(
                     f"         └─-→ {config.error_message}",
@@ -29,6 +37,7 @@ class PipelineFormatter(BaseFormatter):
                     use_color,
                 )
             )
+        lines.append(self.colorize(prefix, self.style.purple, use_color))
 
     def _format_step_status(
         self,
@@ -37,15 +46,15 @@ class PipelineFormatter(BaseFormatter):
     ) -> str:
         styles = {
             StepStatus.SUCCESS: (
-                "    ✅ SUCCESS →",
+                "   ✅─-→",
                 self.style.success.color,
             ),
             StepStatus.INFO: (
-                "    ℹ️ INFO    →",
+                "  ℹ️ ─x→",
                 self.style.info.color,
             ),
             StepStatus.ERROR: (
-                "    ❌ ERROR   x",
+                "   ❌─-x",
                 self.style.error.color,
             ),
         }
@@ -62,9 +71,9 @@ class PipelineFormatter(BaseFormatter):
         self,
         step: PipelineStep,
         use_color: bool,
-        prefix: str = "          └─-→ ",
+        prefix: str = "   │        └─-→ ",
     ) -> list[str]:
-        if not step.error:
+        if not step.is_origin or not step.error:
             return []
 
         color = (

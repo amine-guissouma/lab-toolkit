@@ -1,6 +1,6 @@
-from logger.core.config import StepStatus
 from logger.core.tracking.models import (
     PipelineStepDict,
+    StepStatus,
     TrackedFrameDict,
 )
 
@@ -26,6 +26,7 @@ class StepManager:
                 "status": None,
                 "error": None,
                 "parent_id": parent_id,
+                "is_origin": False,
             }
         )
 
@@ -36,6 +37,7 @@ class StepManager:
         state: TrackedFrameDict,
         status: StepStatus,
         error: str | None,
+        is_origin: bool,
     ) -> None:
         """Finalise une étape suivie."""
 
@@ -46,6 +48,7 @@ class StepManager:
             "status": status,
             "error": error,
             "parent_id": state["parent_id"],
+            "is_origin": is_origin,
         }
 
     def get_steps(

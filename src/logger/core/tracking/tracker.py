@@ -130,12 +130,13 @@ class FunctionTracker:
         if state is None:
             return
 
-        status, error = self.exception_manager.complete(frame)
+        status, error, is_origin = self.exception_manager.complete(frame)
 
         self.step_manager.complete(
             state=state,
             status=status,
             error=error,
+            is_origin=is_origin,
         )
 
         self.frame_manager.remove(frame)

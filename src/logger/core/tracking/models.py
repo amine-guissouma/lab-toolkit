@@ -13,6 +13,7 @@ class PipelineStepDict(TypedDict):
     status: StepStatus | None
     error: str | None
     parent_id: int | None
+    is_origin: bool
 
 
 class TrackedFrameDict(TypedDict):

@@ -39,6 +39,18 @@ class TreeFormatter(BaseFormatter):
                 is_last=True,
             )
 
+        # Message de secours si aucune étape d'origine ne le contient.
+        if config.error_message and not any(
+            step.is_origin and step.error for step in config.steps
+        ):
+            lines.append(
+                self.colorize(
+                    f"         └─-→ {config.error_message}",
+                    self.style.error.color,
+                    use_color,
+                )
+            )
+
     def _format_node(
         self,
         node_index: int,
@@ -53,32 +65,41 @@ class TreeFormatter(BaseFormatter):
         is_last: bool,
     ) -> None:
 
+        main_line = "   │"
         if prefix:
-            connector = "└─-→ " if is_last else "├─-→ "
+            connector = "└-→" if is_last else "├-→"
             continuation = "    " if is_last else "│   "
         else:
-            connector = ""
+            connector = "-> "
             continuation = "    "
 
         styles = {
-            StepStatus.SUCCESS: ("✅", self.style.success.color),
-            StepStatus.INFO: ("ℹ️", self.style.info.color),
-            StepStatus.ERROR: ("❌", self.style.error.color),
+            StepStatus.SUCCESS: (" ✅", self.style.success.color),
+            StepStatus.INFO: ("ℹ️ ", self.style.info.color),
+            StepStatus.ERROR: (" ❌", self.style.error.color),
         }
 
         icon, color = styles[step.status]
-
-        lines.append(self.colorize(f"{prefix}│", color, use_color))
-
+        # ligne directrice
+        if node_index != 0:
+            lines.append(
+                self.colorize(
+                    f"{main_line}{prefix}│",
+                    color,
+                    use_color,
+                )
+            )
+        # ligne text
         lines.append(
             self.colorize(
-                f"{prefix}{connector}{icon} {step.name}",
+                f"{main_line}{prefix}{connector}{icon} {step.name}",
                 color,
                 use_color,
             )
         )
 
-        if step.error:
+        # Le message n'est affiché que sur la fonction d'origine.
+        if step.is_origin and step.error:
             error_color = (
                 self.style.info.color
                 if step.status == StepStatus.INFO
@@ -88,7 +109,7 @@ class TreeFormatter(BaseFormatter):
             for error_line in step.error.splitlines():
                 lines.append(
                     self.colorize(
-                        f"{prefix}{continuation}└─-x {error_line}",
+                        f"{main_line}{prefix}{continuation}└─-x {error_line}",
                         error_color,
                         use_color,
                     )
