@@ -1,3 +1,4 @@
+from logger.core.config import StepStatus
 from logger.core.tracking.models import (
     PipelineStepDict,
     TrackedFrameDict,
@@ -17,33 +18,33 @@ class StepManager:
     ) -> int:
         """Ajoute une nouvelle étape."""
 
-        step_index: int = len(self.steps)
+        step_index = len(self.steps)
 
-        step: PipelineStepDict = {
-            "name": function_name,
-            "success": None,
-            "error": None,
-            "parent_id": parent_id,
-        }
-
-        self.steps.append(step)
+        self.steps.append(
+            {
+                "name": function_name,
+                "status": None,
+                "error": None,
+                "parent_id": parent_id,
+            }
+        )
 
         return step_index
 
     def complete(
         self,
         state: TrackedFrameDict,
-        failed: bool,
+        status: StepStatus,
         error: str | None,
     ) -> None:
         """Finalise une étape suivie."""
 
-        step_index: int = state["step_index"]
+        step_index = state["step_index"]
 
         self.steps[step_index] = {
             "name": state["name"],
-            "success": not failed,
-            "error": error if failed else None,
+            "status": status,
+            "error": error,
             "parent_id": state["parent_id"],
         }
 
@@ -53,9 +54,9 @@ class StepManager:
     ) -> tuple[PipelineStepDict, ...]:
         """Retourne les étapes enregistrées."""
 
-        steps: list[PipelineStepDict] = self.steps
-
         if completed_only:
-            steps = [step for step in steps if step["success"] is not None]
+            steps = [step for step in self.steps if step["status"] is not None]
+        else:
+            steps = self.steps
 
         return tuple(steps)

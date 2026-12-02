@@ -9,12 +9,13 @@ class TrackedFrameKey(StrEnum):
 
 class PipelineStepKey(StrEnum):
     NAME = "name"
-    SUCCESS = "success"
+    STATUS = "status"
     ERROR = "error"
     PARENT_ID = "parent_id"
 
 
 class TraceEvent(StrEnum):
     CALL = "call"
+    LINE = "line"
     EXCEPTION = "exception"
     RETURN = "return"

@@ -1,9 +1,16 @@
+from enum import StrEnum
 from typing import TypedDict
+
+
+class StepStatus(StrEnum):
+    SUCCESS = "SUCCESS"
+    ERROR = "ERROR"
+    INFO = "INFO"
 
 
 class PipelineStepDict(TypedDict):
     name: str
-    success: bool | None
+    status: StepStatus | None
     error: str | None
     parent_id: int | None
 

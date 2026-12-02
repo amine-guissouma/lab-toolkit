@@ -1,4 +1,4 @@
-from logger.core.config import LogConfig, PipelineStep
+from logger.core.config import LogConfig, PipelineStep, StepStatus
 
 from .base import BaseFormatter
 
@@ -35,14 +35,28 @@ class PipelineFormatter(BaseFormatter):
         step: PipelineStep,
         use_color: bool,
     ) -> str:
-        if step.success:
-            prefix = "    ✅ SUCCESS →"
-            color = self.style.success.color
-        else:
-            prefix = "    ❌ ERROR  x"
-            color = self.style.error.color
+        styles = {
+            StepStatus.SUCCESS: (
+                "    ✅ SUCCESS →",
+                self.style.success.color,
+            ),
+            StepStatus.INFO: (
+                "    ℹ️ INFO    →",
+                self.style.info.color,
+            ),
+            StepStatus.ERROR: (
+                "    ❌ ERROR   x",
+                self.style.error.color,
+            ),
+        }
 
-        return self.colorize(f"{prefix} {step.name}", color, use_color)
+        prefix, color = styles[step.status]
+
+        return self.colorize(
+            f"{prefix} {step.name}",
+            color,
+            use_color,
+        )
 
     def _format_step_error(
         self,
@@ -53,10 +67,16 @@ class PipelineFormatter(BaseFormatter):
         if not step.error:
             return []
 
+        color = (
+            self.style.info.color
+            if step.status == StepStatus.INFO
+            else self.style.error.color
+        )
+
         return [
             self.colorize(
                 f"{prefix}{line}",
-                self.style.error.color,
+                color,
                 use_color,
             )
             for line in step.error.splitlines()

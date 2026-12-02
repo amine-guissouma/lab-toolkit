@@ -86,8 +86,6 @@ class FunctionTracker:
             self.excluded_functions,
         )
 
-        return True
-
     def trace_call(self, frame: FrameType) -> None:
         """Enregistre l'appel d'une fonction."""
 
@@ -115,9 +113,14 @@ class FunctionTracker:
         frame: FrameType,
         exception: BaseException,
     ) -> None:
-        """Transmet une exception au gestionnaire."""
+        """Enregistre une exception."""
 
         self.exception_manager.record(frame, exception)
+
+    def trace_line(self, frame: FrameType) -> None:
+        """Observe la reprise d'exécution après une exception."""
+
+        self.exception_manager.mark_handled(frame)
 
     def trace_return(self, frame: FrameType) -> None:
         """Finalise une fonction suivie."""
@@ -127,12 +130,12 @@ class FunctionTracker:
         if state is None:
             return
 
-        failed: bool = self.exception_manager.is_origin(frame)
+        status, error = self.exception_manager.complete(frame)
 
         self.step_manager.complete(
             state=state,
-            failed=failed,
-            error=self.exception_manager.get_error(),
+            status=status,
+            error=error,
         )
 
         self.frame_manager.remove(frame)
@@ -151,11 +154,11 @@ class FunctionTracker:
         elif event == TraceEvent.EXCEPTION:
             if self.frame_manager.is_tracked(frame):
                 exception: BaseException = arg[1]
+                self.trace_exception(frame, exception)
 
-                self.trace_exception(
-                    frame,
-                    exception,
-                )
+        elif event == TraceEvent.LINE:
+            if self.frame_manager.is_tracked(frame):
+                self.trace_line(frame)
 
         elif event == TraceEvent.RETURN:
             self.trace_return(frame)

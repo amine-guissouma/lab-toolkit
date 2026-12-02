@@ -1,39 +1,57 @@
+from dataclasses import dataclass
 from types import FrameType
+
+from logger.core.config import StepStatus
+
+
+@dataclass
+class ExceptionState:
+    exception: BaseException
+    handled: bool = False
 
 
 class ExceptionManager:
-    """Gère les exceptions rencontrées pendant le suivi."""
+    """Suit les exceptions et leur propagation dans les frames."""
 
     def __init__(self) -> None:
-        self.original_exception: BaseException | None = None
-
-        self.original_exception_frame: FrameType | None = None
+        self.exceptions: dict[int, ExceptionState] = {}
 
     def record(
         self,
         frame: FrameType,
         exception: BaseException,
     ) -> None:
-        """Enregistre la première origine d'une exception."""
+        """Enregistre une exception dans la frame concernée."""
 
-        if self.original_exception is not None:
-            return
-
-        self.original_exception = exception
-        self.original_exception_frame = frame
-
-    def is_origin(self, frame: FrameType) -> bool:
-        """Vérifie si la frame est à l'origine de l'exception."""
-
-        return (
-            self.original_exception is not None
-            and frame is self.original_exception_frame
+        self.exceptions[id(frame)] = ExceptionState(
+            exception=exception,
         )
 
-    def get_error(self) -> str | None:
-        """Retourne le message de la première exception."""
+    def mark_handled(self, frame: FrameType) -> None:
+        """Signale une reprise d'exécution après une exception."""
 
-        if self.original_exception is None:
-            return None
+        state = self.exceptions.get(id(frame))
 
-        return str(self.original_exception)
+        if state is not None:
+            state.handled = True
+
+    def complete(
+        self,
+        frame: FrameType,
+    ) -> tuple[StepStatus, str | None]:
+        """Détermine le statut final de la frame."""
+
+        state = self.exceptions.pop(id(frame), None)
+
+        if state is None:
+            return StepStatus.SUCCESS, None
+
+        if state.handled:
+            return StepStatus.INFO, str(state.exception)
+
+        return StepStatus.ERROR, str(state.exception)
+
+    def clear(self) -> None:
+        """Réinitialise les exceptions suivies."""
+
+        self.exceptions.clear()

@@ -20,7 +20,7 @@ class FrameManager:
         parent: FrameType | None = frame.f_back
 
         while parent is not None:
-            state: TrackedFrameDict | None = self.tracked_frames.get(id(parent))
+            state = self.tracked_frames.get(id(parent))
 
             if state is not None:
                 return state["step_index"]
@@ -41,16 +41,14 @@ class FrameManager:
     ) -> None:
         """Enregistre une frame suivie."""
 
-        state: TrackedFrameDict = {
+        self.tracked_frames[id(frame)] = {
             "name": function_name,
             "step_index": step_index,
             "parent_id": parent_id,
         }
 
-        self.tracked_frames[id(frame)] = state
-
     def get(self, frame: FrameType) -> TrackedFrameDict | None:
-        """Retourne les informations d'une frame suivie."""
+        """Retourne les informations d'une frame."""
 
         return self.tracked_frames.get(id(frame))
 

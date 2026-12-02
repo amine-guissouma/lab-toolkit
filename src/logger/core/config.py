@@ -2,11 +2,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from logger.core.tracking.models import StepStatus
+
 
 @dataclass(frozen=True)
 class PipelineStep:
     name: str
-    success: bool
+    status: StepStatus
     error: str | None = None
     parent_id: int | None = None
 

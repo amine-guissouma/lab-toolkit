@@ -1,4 +1,4 @@
-from logger.core.config import LogConfig
+from logger.core.config import LogConfig, StepStatus
 
 from .base import BaseFormatter
 
@@ -15,14 +15,21 @@ class SimpleFormatter(BaseFormatter):
         root = config.steps[0] if config.steps else None
 
         if root:
-            if root.success:
-                message = f"✅ {root.name}"
-                color = self.style.success.color
-            else:
-                message = f"❌ {root.name}"
-                color = self.style.error.color
+            styles = {
+                StepStatus.SUCCESS: ("✅", self.style.success.color),
+                StepStatus.INFO: ("ℹ️", self.style.info.color),
+                StepStatus.ERROR: ("❌", self.style.error.color),
+            }
 
-            lines.append(self.colorize(message, color, use_color))
+            icon, color = styles[root.status]
+
+            lines.append(
+                self.colorize(
+                    f"{icon} {root.name}",
+                    color,
+                    use_color,
+                )
+            )
 
         if config.error_message:
             for error_line in config.error_message.splitlines():
