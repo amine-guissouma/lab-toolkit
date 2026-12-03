@@ -13,11 +13,8 @@ class SimpleFormatter(BaseFormatter):
         use_color: bool,
     ) -> None:
         if config.error_message:
-            for error_line in config.error_message.splitlines():
-                lines.append(
-                    self.colorize(
-                        f"   └─-→  {error_line}",
-                        self.style.error.color,
-                        use_color,
-                    )
-                )
+            splitlines = config.error_message.splitlines()
+            prefix = "   "
+            color = self.style.error.color
+
+            lines.extend(self.format_error(color, prefix, splitlines, use_color))

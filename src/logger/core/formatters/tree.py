@@ -39,6 +39,9 @@ class TreeFormatter(BaseFormatter):
                 is_last=True,
             )
 
+        self.default_message(config, lines, use_color)
+
+    def default_message(self, config: LogConfig, lines: list[str], use_color: bool):
         # Message de secours si aucune étape d'origine ne le contient.
         if config.error_message and not any(
             step.is_origin and step.error for step in config.steps
@@ -66,6 +69,7 @@ class TreeFormatter(BaseFormatter):
     ) -> None:
 
         main_line = "   │"
+        main_line_stape = "   ◆"
         if prefix:
             connector = "└-→" if is_last else "├-→"
             continuation = "    " if is_last else "│   "
@@ -80,7 +84,7 @@ class TreeFormatter(BaseFormatter):
         }
 
         icon, color = styles[step.status]
-        # ligne directrice
+        # ligne directrice ,
         if node_index != 0:
             lines.append(
                 self.colorize(
@@ -89,10 +93,12 @@ class TreeFormatter(BaseFormatter):
                     use_color,
                 )
             )
-        # ligne text
+
+        # ligne étape
+        line = f"{main_line_stape}{prefix}{connector}{icon} {step.name}"
         lines.append(
             self.colorize(
-                f"{main_line}{prefix}{connector}{icon} {step.name}",
+                line,
                 color,
                 use_color,
             )
@@ -106,14 +112,18 @@ class TreeFormatter(BaseFormatter):
                 else self.style.error.color
             )
 
-            for error_line in step.error.splitlines():
-                lines.append(
-                    self.colorize(
-                        f"{main_line}{prefix}{continuation}└─-x {error_line}",
-                        error_color,
-                        use_color,
-                    )
+            splitlines = step.error.splitlines()
+            prefixx = f"{main_line}{prefix}{continuation}"
+
+            lines.extend(
+                self.format_error(
+                    error_color,
+                    prefixx,
+                    splitlines,
+                    use_color,
+                    step.status == StepStatus.INFO,
                 )
+            )
 
         children = steps_by_parent.get(node_index, [])
 

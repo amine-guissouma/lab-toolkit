@@ -1,5 +1,6 @@
-from logger.core.config import LogConfig, PipelineStep, StepStatus
+from logger.core.config import PipelineStep, StepStatus
 
+from ... import LogConfig
 from .base import BaseFormatter
 
 
@@ -15,10 +16,11 @@ class PipelineFormatter(BaseFormatter):
         prefix = "   │"
 
         for step in config.steps:
+            # tiret avant étape
             lines.append(self.colorize(prefix, self.style.purple, use_color))
-
+            # étape
             lines.append(self._format_step_status(step, use_color))
-
+            # erreur
             lines.extend(
                 self._format_step_error(
                     step,
@@ -26,6 +28,13 @@ class PipelineFormatter(BaseFormatter):
                 )
             )
 
+        # tiret  de fin
+        if not config.error_message:
+            lines.append(self.colorize(prefix, self.style.purple, use_color))
+
+        self.default_message(config, lines, use_color)
+
+    def default_message(self, config: LogConfig, lines: list[str], use_color: bool):
         # Message de secours si aucune étape d'origine ne le contient.
         if config.error_message and not any(
             step.is_origin and step.error for step in config.steps
@@ -37,7 +46,6 @@ class PipelineFormatter(BaseFormatter):
                     use_color,
                 )
             )
-        lines.append(self.colorize(prefix, self.style.purple, use_color))
 
     def _format_step_status(
         self,
@@ -71,8 +79,9 @@ class PipelineFormatter(BaseFormatter):
         self,
         step: PipelineStep,
         use_color: bool,
-        prefix: str = "   │        └─-→ ",
     ) -> list[str]:
+        prefix: str = "   │        "
+
         if not step.is_origin or not step.error:
             return []
 
@@ -82,11 +91,8 @@ class PipelineFormatter(BaseFormatter):
             else self.style.error.color
         )
 
-        return [
-            self.colorize(
-                f"{prefix}{line}",
-                color,
-                use_color,
-            )
-            for line in step.error.splitlines()
-        ]
+        splitlines = step.error.splitlines()
+
+        lines = self.format_error(color, prefix, splitlines, use_color)
+
+        return lines

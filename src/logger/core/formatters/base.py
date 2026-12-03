@@ -139,3 +139,37 @@ class BaseFormatter:
         lines.extend(self.format_footer(use_color))
 
         return "\n".join(lines)
+
+    def format_error(
+        self,
+        color: str,
+        prefix: str,
+        splitlines: list[str],
+        use_color: bool,
+        is_info: bool = False,
+    ):
+        lines: list[str] = []
+        print(is_info)
+        if not is_info:
+            prefix_size = len(prefix)
+            prefix = prefix_size * " "
+        print(splitlines)
+        lines.append(
+            self.colorize(
+                f"{prefix}│ ",
+                color,
+                use_color,
+            )
+        )
+
+        for position, error_line in enumerate(splitlines):
+            connector = "└" if position == len(splitlines) - 1 else "├"
+
+            colorize = self.colorize(
+                f"{prefix}{connector}→ ",
+                color,
+                use_color,
+            )
+            line = f"{colorize}{error_line}"
+            lines.append(line)
+        return lines
