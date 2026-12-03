@@ -1,13 +1,96 @@
-name: ci
-on: [push, pull_request]
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+
+  # ======================================================
+  # CI - VÉRIFICATION
+  # ======================================================
+
+  ci:
+    name: Vérification et tests
+    runs-on: self-hosted
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
+
+      # --------------------------------------------------
+      # RÉCUPÉRATION DU CODE
+      # --------------------------------------------------
+
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      # --------------------------------------------------
+      # ENVIRONNEMENT PYTHON 3.14
+      # --------------------------------------------------
+
+      - name: Installer Python 3.14
+        uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: pip install -e ".[dev]"
-      - run: ruff check . && ruff format --check .
-      - run: pytest
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Créer l'environnement virtuel
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m venv .venv
+
+      - name: Installer les dépendances
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -e ".[dev]"
+
+      # --------------------------------------------------
+      # VÉRIFICATIONS QUALITÉ
+      # --------------------------------------------------
+
+      - name: Vérifier Ruff
+        run: .venv/bin/ruff check .
+
+      - name: Vérifier le formatage Ruff
+        run: .venv/bin/ruff format --check .
+
+      # --------------------------------------------------
+      # TESTS
+      # --------------------------------------------------
+
+      - name: Exécuter les tests
+        run: .venv/bin/pytest
+
+      # --------------------------------------------------
+      # NETTOYAGE
+      # --------------------------------------------------
+
+      - name: Nettoyer les fichiers temporaires
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Suppression de l'environnement virtuel
+          rm -rf .venv
+
+          # Suppression des caches du projet
+          rm -rf .pytest_cache
+          rm -rf .ruff_cache
+          rm -rf .mypy_cache
+
+          # Suppression des caches Python
+          find . -type d -name "__pycache__" -prune -exec rm -rf {} +
+
+          # Suppression des fichiers Python compilés
+          find . -type f -name "*.pyc" -delete
+          find . -type f -name "*.pyo" -delete
+
+          # Nettoyage des fichiers non suivis par Git
+          git clean -fd
